@@ -1682,18 +1682,27 @@ def generate_results_pdf(event_id: Optional[int] = None, discipline_id: Optional
 def email_results(
     db=Depends(get_db)
 ):
-    """Generate results PDF and email to active schools."""
+    """Generate results PDF and email to active schools.
+
+    Pošiljanje je ENAKO kot pri povabilih (/send-emails): vsaka šola dobi svoj
+    e-mail, napaka pri eni šoli ne pokvari ostalih (delna uspešnost se poroča),
+    PDF generacija pa je v try/except — ob napaki vrne čitljivo sporočilo,
+    ne 500.
+    """
     from app.utils import results_pdf_bytes, send_email
-    
-    # Get all events (db prihaja prek Depends — samodejno zaprt)
+
     db_session = db
     events = db_session.query(CompetitionEvent).all()
-    
+
     if not events:
         return {"message": "Ni rezultatov za pošiljanje.", "ok": False}
-    
+
+    active_schools = db_session.query(School).filter(School.status == SchoolStatus.ACTIVE.value).all()
+    if not active_schools:
+        return {"message": "Ni aktivnih šol za pošiljanje.", "ok": False}
+
     # Pravi PDF (reportlab) — uvodna stran + rezultati po vseh 16 skupinah
-    schools = db_session.query(School).filter(School.status == SchoolStatus.ACTIVE.value).all()
+    schools = active_schools
     pupils = db_session.query(Pupil).all()
     records = db_session.query(Record).all()
     from app import nastavitve as _nast
@@ -1705,48 +1714,58 @@ def email_results(
         v = _s.get(kljuc)
         return str(_nast.abs_path(v)) if (v and _nast.abs_path(v).exists()) else None
 
-    pdf = results_pdf_bytes(
-        events,
-        title=_s["tekmovanje_title"],
-        subtitle="Tekmovanje v atletiki za učence 2. in 3. razreda",
-        schools=schools,
-        pupils=pupils,
-        records=records,
-        logo_path=_logo,
-        slika_path=_slika,
-        rekordi_title=_s["rekordi_title"],
-        kraj_datum=_s.get("kraj_datum", ""),
-        rekordi_od_leta=_s.get("rekordi_od_leta", "2022"),
-        rekordi_logo=_sl("rekordi_logo"), rekordi_vortex=_sl("rekordi_vortex"),
-        rekordi_stadion=_sl("rekordi_stadion"), rekordi_teki=_sl("rekordi_teki"),
-    )
+    try:
+        pdf = results_pdf_bytes(
+            events,
+            title=_s["tekmovanje_title"],
+            subtitle="Tekmovanje v atletiki za učence 2. in 3. razreda",
+            schools=schools,
+            pupils=pupils,
+            records=records,
+            logo_path=_logo,
+            slika_path=_slika,
+            rekordi_title=_s["rekordi_title"],
+            kraj_datum=_s.get("kraj_datum", ""),
+            rekordi_od_leta=_s.get("rekordi_od_leta", "2022"),
+            rekordi_logo=_sl("rekordi_logo"), rekordi_vortex=_sl("rekordi_vortex"),
+            rekordi_stadion=_sl("rekordi_stadion"), rekordi_teki=_sl("rekordi_teki"),
+        )
+    except Exception as e:
+        print(f"Results PDF error: {e}")
+        return {"message": "Napaka pri generiranju PDF rezultatov: " + str(e), "ok": False}
 
-    # Get active schools
-    active_schools = db_session.query(School).filter(School.status == SchoolStatus.ACTIVE.value).all()
-    
     subject = "STANKOV MEMORIAL — rezultati"
     sender = app_config.smtp_from or app_config.smtp_user or "tekmovanja@arne.gov.si"
-    
+
     body = ("Pozdravljeni,\n\n"
             "prilagamo rezultate tekmovanja Stankov memorial za vašo šolo.\n\n"
             "Lep pozdrav,\n" + _posiljatelj_ime())
-    
-    try:
-        send_email(
-            subject=subject,
-            sender=sender,
-            recipients=[e for s in active_schools for e in parse_email_list(s.email)],
-            body=body,
-            attachments=[("results.pdf", pdf, "application/pdf")],
-        )
-    except Exception as e:
-        print(f"Email error: {e}")
-        return {"message": _napaka_posiljanja(e), "ok": False}
 
-    return {
-        "message": f"Rezultati poslani na {len(active_schools)} šol.",
-        "ok": True
-    }
+    # vsaka šola svoj e-mail (enako kot povabila) — napaka ene ne pokvari druge
+    poslano = 0
+    napake = []
+    for s in active_schools:
+        rec = parse_email_list(s.email)
+        if not rec:
+            napake.append(f"{s.name}: ni e-poštnega naslova")
+            continue
+        try:
+            send_email(
+                subject=subject,
+                sender=sender,
+                recipients=rec,
+                body=body,
+                attachments=[("results.pdf", pdf, "application/pdf")],
+            )
+            poslano += 1
+        except Exception as e:
+            napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
+
+    if napake and poslano == 0:
+        return {"message": "Pošiljanje ni uspelo: " + "; ".join(napake), "ok": False}
+    if napake:
+        return {"message": f"Rezultati poslani na {poslano} šol (napake: {'; '.join(napake)}).", "ok": True}
+    return {"message": f"Rezultati poslani na {poslano} šol.", "ok": True}
 
 # === DATA DELETION ===
 
