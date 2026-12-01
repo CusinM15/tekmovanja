@@ -923,18 +923,18 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
     return buf.getvalue()
 
 
-def start_list_pdf_bytes(start_list, pupils, discipline_name, grade):
+def start_list_pdf_bytes(start_list, pupils, discipline_name, grade, kraj_datum=None):
     """Pravi PDF s štartno listo — brez glave s sliko/šolo.
 
-    Vsebina: zgolj disciplina + razred (naslov) in tabela
-    Učenec (ime in priimek) | Šola | Rezultat (prazen prostor za vpis).
+    Vsebina: disciplina + razred (naslov), datum tekmovanja (kraj, datum) in
+    tabela Učenec | Šola | Rezultat (prazen prostor za vpis; met/skok 3 polja).
     """
     from io import BytesIO
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import cm
     from reportlab.lib import colors
     from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1.5 * cm, bottomMargin=1.5 * cm)
@@ -947,6 +947,14 @@ def start_list_pdf_bytes(start_list, pupils, discipline_name, grade):
 
     # ── naslov: disciplina + razred (edina glava) ────────────────
     elems.append(Paragraph(f"{discipline_name} — {grade} razred", styles["Title"]))
+    # ── datum tekmovanja pod naslovom (poln datum, ne zgolj letnica) ──
+    if not kraj_datum and start_list is not None and getattr(start_list, "event_date", None):
+        ed = start_list.event_date
+        kraj_datum = f"{ed.day}. {ed.month}. {ed.year}"
+    if kraj_datum:
+        elems.append(Paragraph(kraj_datum, ParagraphStyle(
+            "sl_datum", fontName=font, fontSize=11, leading=14,
+            alignment=1, textColor=colors.HexColor("#444444"))))
     elems.append(Spacer(1, 0.3 * cm))
 
     # met vorteksa (enota m) in skok v daljino (cm): 3 polja za vpis rezultata

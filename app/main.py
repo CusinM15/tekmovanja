@@ -2165,8 +2165,12 @@ def start_list_pdf(start_list_id: int, db=Depends(get_db)):
     if not start_list:
         raise HTTPException(status_code=404, detail="Start list not found")
     discipline_name = start_list.discipline.name if start_list.discipline else "—"
+    from app import nastavitve as _nast
+    _s = _nast.get()
+    kraj_datum = (_s.get("kraj_datum") or "").strip()   # "Jesenice, 2. 10. 2025"
     pdf = start_list_pdf_bytes(
         start_list, start_list.pupils, discipline_name, start_list.grade,
+        kraj_datum=kraj_datum or None,
     )
     filename = f"startna_lista_{start_list_id}.pdf"
     return Response(

@@ -1152,3 +1152,8 @@ def test_start_list_met_ima_3_stolpce_tek_1():
             f"štartna lista discipline {did} mora imeti 3 polja"
     # tek 60m (disc 1) → eno polje
     assert "Rezultat" in txt_disc[1], "štartna lista teka ima eno polje (Rezultat)"
+    # datum tekmovanja pod naslovom — POLN datum (kraj, d. m. llll), ne zgolj letnica
+    import re as _re
+    for did, txt in txt_disc.items():
+        assert _re.search(r"\d{1,2}\. \d{1,2}\. \d{4}", txt), \
+            f"štartna lista discipline {did} mora imeti poln datum (d. m. llll):\n{txt[:120]}"
