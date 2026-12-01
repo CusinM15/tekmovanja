@@ -1679,16 +1679,26 @@ def generate_results_pdf(event_id: Optional[int] = None, discipline_id: Optional
     )
 
 @app.post("/send-results", response_model=dict, summary="Email results PDF to active schools")
-def email_results(
-    db=Depends(get_db)
-):
+def email_results(db=Depends(get_db)):
     """Generate results PDF and email to active schools.
 
-    Pošiljanje je ENAKO kot pri povabilih (/send-emails): vsaka šola dobi svoj
-    e-mail, napaka pri eni šoli ne pokvari ostalih (delna uspešnost se poroča),
-    PDF generacija pa je v try/except — ob napaki vrne čitljivo sporočilo,
-    ne 500.
+    Varnostna mreža okoli vsega: ob KATERIKOLI napaki vrne čitljivo sporočilo
+    (in izpiše celoten traceback v dnevnik strežnika), NIKOLI ne sme vrniti
+    500 »Internal Server Error«. Sama vsebina — per-šola pošiljanje — je v
+    _email_results_impl (vsaka šola svoj e-mail, delna napaka se poroča).
     """
+    try:
+        return _email_results_impl(db)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print(f"send-results NAPAKA (traceback zgoraj): {e}")
+        return {"message": "Napaka pri pošiljanju rezultatov: " + str(e), "ok": False}
+
+
+def _email_results_impl(db):
+    """Jedro /send-results: generira PDF in pošlje vsaki aktivni šoli svoj e-mail
+    (enako kot povabila /send-emails) — napaka ene šole ne pokvari drugih."""
     from app.utils import results_pdf_bytes, send_email
 
     db_session = db
@@ -1731,7 +1741,9 @@ def email_results(
             rekordi_stadion=_sl("rekordi_stadion"), rekordi_teki=_sl("rekordi_teki"),
         )
     except Exception as e:
-        print(f"Results PDF error: {e}")
+        import traceback
+        traceback.print_exc()
+        print(f"send-results PDF NAPAKA (traceback zgoraj): {e}")
         return {"message": "Napaka pri generiranju PDF rezultatov: " + str(e), "ok": False}
 
     subject = "STANKOV MEMORIAL — rezultati"
