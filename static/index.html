@@ -284,6 +284,10 @@
       <div id="n-slika-predogled" style="margin-top:6px"></div></div>
     <div class="polje"><label>Razpis (PDF) — pripne se k vabilom šolam</label><input id="f-n-razpis" type="file" accept=".pdf,application/pdf">
       <div id="n-razpis-predogled" style="margin-top:6px"></div></div>
+    <h3 style="margin-top:18px">Besedilo e-pošte (pošlji povabila / pošlji rezultate šolam)</h3>
+    <p class="opis">Spremenite lahko besedilo, ki ga šole prejmejo. Oznaka <code>{podpis}</code> se nadomesti z imenom pošiljatelja iz Nastavitev e-pošte.</p>
+    <div class="polje"><label>Besedilo povabila šolam</label><textarea id="f-n-mail-povabila" rows="8" style="width:100%;font-family:inherit"></textarea></div>
+    <div class="polje"><label>Besedilo ob pošiljanju rezultatov</label><textarea id="f-n-mail-rezultati" rows="6" style="width:100%;font-family:inherit"></textarea></div>
     <h3 style="margin-top:18px">Slike na straneh rekordov (zadnji dve strani PDF rezultatov, po vzoru Rezultati 2025.docx)</h3>
     <div class="polje"><label>Leto od (v podnaslovu: »naj rezultati od leta …«)</label><input id="f-n-rekordi-od-leta" placeholder="npr. 2022"></div>
     <div class="polje"><label>Skok v daljino (ilustracija)</label><input id="f-n-rekordi-logo" type="file" accept="image/*">
@@ -394,6 +398,8 @@ function natovoriNastavitve(){
     $('f-n-tekmovanje').value = s.tekmovanje_title || '';
     $('f-n-rekordi').value = s.rekordi_title || '';
     $('f-n-kraj').value = s.kraj_datum || '';
+    $('f-n-mail-povabila').value = s.mail_povabila || '';
+    $('f-n-mail-rezultati').value = s.mail_rezultati || '';
     var lp = $('n-logo-predogled'), sp = $('n-slika-predogled'), rp = $('n-razpis-predogled');
     if (s.logo_url){ lp.innerHTML = '<img src="' + s.logo_url + '" style="max-height:80px;border:1px solid #ccc;border-radius:6px;padding:4px">'; }
     else lp.innerHTML = '<span class="tiha">(ni logotipa)</span>';
@@ -419,6 +425,8 @@ function shraniNastavitve(){
   fd.append('tekmovanje_title', ($('f-n-tekmovanje').value || '').trim());
   fd.append('rekordi_title', ($('f-n-rekordi').value || '').trim());
   fd.append('kraj_datum', ($('f-n-kraj').value || '').trim());
+  fd.append('mail_povabila', ($('f-n-mail-povabila').value || '').trim());
+  fd.append('mail_rezultati', ($('f-n-mail-rezultati').value || '').trim());
   fd.append('rekordi_od_leta', ($('f-n-rekordi-od-leta').value || '').trim());
   if ($('f-n-logo').files && $('f-n-logo').files[0]) fd.append('logo', $('f-n-logo').files[0]);
   if ($('f-n-slika').files && $('f-n-slika').files[0]) fd.append('slika', $('f-n-slika').files[0]);

@@ -1196,23 +1196,9 @@ def send_invitations_emails(db=Depends(get_db)):
                  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")]
         if razpis_priloga:
             atts.append(razpis_priloga)
-        body = ("Pozdravljeni,\n\n"
-                "vabimo vas k prijavi učencev na Stankov memorial.\n\n"
-                "V prilogi je Excel predloga (prijava_ucencev.xlsx). Odprite jo v Excelu — "
-                "v prvi vrstici (»ŠOLA«) je že izpolnjeno ime vaše šole. Svojega ne "
-                "spreminjajte, razen če je ime šole napačno.\n\n"
-                "V Excel tabeli (stolpci Ime, Priimek, Razred, Spol, Discipline (ID)) vnesite "
-                "za vsakega učenca ENO vrstico:\n"
-                "- Ime in priimek (npr. Ana Novak)\n"
-                "- Razred: samo 2 ali 3 (brez .r)\n"
-                "- Spol: M (fant) ali Ž (punca)\n"
-                "- Discipline: ID-ji iz razpredelnice zgoraj (1 = tek 60m, 2 = tek 400m, "
-                "3 = skok v daljino, 4 = met vorteksa), ločeni s presledkom (npr. 1 2). "
-                "Vsak učenec naj nastopa v NAJVEČ 2 disciplinah.\n\n"
-                "Ne spreminjajte glave. Shranite datoteko (prijava_ucencev.xlsx) in jo "
-                "vrnite organizatorju.\n\n"
-                "V prilogi je tudi razpis tekmovanja.\n\n"
-                "Hvala in lep pozdrav,\n" + _posiljatelj_ime())
+        _m = _nst.get()
+        body = ((_m.get("mail_povabila") or _nst._DEFAULTS.get("mail_povabila", ""))
+                .replace("{podpis}", _posiljatelj_ime()))
         try:
             send_email(
                 subject=subject,
@@ -1757,9 +1743,9 @@ def _email_results_impl(db):
     subject = "STANKOV MEMORIAL — rezultati"
     sender = app_config.smtp_from or app_config.smtp_user or "tekmovanja@arne.gov.si"
 
-    body = ("Pozdravljeni,\n\n"
-            "prilagamo rezultate tekmovanja Stankov memorial za vašo šolo.\n\n"
-            "Lep pozdrav,\n" + _posiljatelj_ime())
+    from app import nastavitve as _nst
+    body = ((_nst.get().get("mail_rezultati") or _nst._DEFAULTS.get("mail_rezultati", ""))
+            .replace("{podpis}", _posiljatelj_ime()))
 
     # vsaka šola svoj e-mail (enako kot povabila) — napaka ene ne pokvari druge
     poslano = 0
@@ -2073,6 +2059,8 @@ def get_nastavitve():
         "tekmovanje_title": d["tekmovanje_title"],
         "rekordi_title": d["rekordi_title"],
         "kraj_datum": d.get("kraj_datum", ""),
+        "mail_povabila": d.get("mail_povabila", ""),
+        "mail_rezultati": d.get("mail_rezultati", ""),
         "logo": n_l,
         "slika": n_s,
         "razpis": _raz,
@@ -2098,6 +2086,8 @@ async def save_nastavitve(
     tekmovanje_title: str = Form(""),
     rekordi_title: str = Form(""),
     kraj_datum: str = Form(""),
+    mail_povabila: str = Form(""),
+    mail_rezultati: str = Form(""),
     rekordi_od_leta: str = Form(""),
     logo: Optional[UploadFile] = File(None),
     slika: Optional[UploadFile] = File(None),
@@ -2114,7 +2104,9 @@ async def save_nastavitve(
                                      ("tekmovanje_title", tekmovanje_title),
                                      ("rekordi_title", rekordi_title),
                                      ("kraj_datum", kraj_datum),
-                                     ("rekordi_od_leta", rekordi_od_leta)] if v and v.strip()}
+                                     ("rekordi_od_leta", rekordi_od_leta),
+                                     ("mail_povabila", mail_povabila),
+                                     ("mail_rezultati", mail_rezultati)] if v and v.strip()}
     # mapa za naložene slike MORA obstajati PRED pisanjem (na svežem checkoutu ni v gitu)
     from app import nastavitve as _nst
     (_nst.abs_path("uploads")).mkdir(parents=True, exist_ok=True)

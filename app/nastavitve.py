@@ -27,6 +27,28 @@ _DEFAULTS = {
     "rekordi_vortex": "slike/rekordi_vortex.jpeg",   # met vorteksa
     "rekordi_stadion": "slike/rekordi_stadion.jpeg", # tek 60m
     "rekordi_teki": "slike/rekordi_teki.jpeg",       # tek 400m
+    # Besedilo e-pošte, ki jo app pošlje (nastavljivo na strani Nastavitve).
+    # {podpis} se zamenja z imenom pošiljatelja iz Nastavitev e-pošte.
+    "mail_povabila": ("Pozdravljeni,\n\n"
+        "vabimo vas k prijavi učencev na Stankov memorial.\n\n"
+        "V prilogi je Excel predloga (prijava_ucencev.xlsx). Odprite jo v Excelu — "
+        "v prvi vrstici (»ŠOLA«) je že izpolnjeno ime vaše šole. Svojega ne "
+        "spreminjajte, razen če je ime šole napačno.\n\n"
+        "V Excel tabeli (stolpci Ime, Priimek, Razred, Spol, Discipline (ID)) vnesite "
+        "za vsakega učenca ENO vrstico:\n"
+        "- Ime in priimek (npr. Ana Novak)\n"
+        "- Razred: samo 2 ali 3 (brez .r)\n"
+        "- Spol: M (fant) ali Ž (punca)\n"
+        "- Discipline: ID-ji iz razpredelnice zgoraj (1 = tek 60m, 2 = tek 400m, "
+        "3 = skok v daljino, 4 = met vorteksa), ločeni s presledkom (npr. 1 2). "
+        "Vsak učenec naj nastopa v NAJVEČ 2 disciplinah.\n\n"
+        "Ne spreminjajte glave. Shranite datoteko (prijava_ucencev.xlsx) in jo "
+        "vrnite organizatorju.\n\n"
+        "V prilogi je tudi razpis tekmovanja.\n\n"
+        "Hvala in lep pozdrav,\n{podpis}"),
+    "mail_rezultati": ("Pozdravljeni,\n\n"
+        "prilagamo rezultate tekmovanja Stankov memorial za vašo šolo.\n\n"
+        "Lep pozdrav,\n{podpis}"),
 }
 
 
