@@ -1201,17 +1201,27 @@ def send_invitations_emails(db=Depends(get_db)):
         _m = _nst.get()
         body = ((_m.get("mail_povabila") or _nst._DEFAULTS.get("mail_povabila", ""))
                 .replace("{podpis}", _posiljatelj_ime()))
-        try:
-            send_email(
-                subject=subject,
-                sender=sender,
-                recipients=rec,
-                body=body,
-                attachments=atts,
-            )
-            poslano += 1
-        except Exception as e:
-            napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
+        # ob neuspehu počakamo 10 s in pošljemo še enkrat (zaščita pred omejitvami
+        # tipa »preveč mailov na minuto« pri Arnes/Proton)
+        for poskus in (1, 2):
+            try:
+                send_email(
+                    subject=subject,
+                    sender=sender,
+                    recipients=rec,
+                    body=body,
+                    attachments=atts,
+                )
+                poslano += 1
+                break
+            except Exception as e:
+                spor = _napaka_posiljanja(e)
+                print(f"EMAIL NAPAKA → {s.name}: {spor}"
+                      + (" (1. poskus; čakam 10 s in ponovim)" if poskus == 1 else ""))
+                if poskus == 1:
+                    _time.sleep(10)
+                else:
+                    napake.append(f"{s.name}: {spor}")
         _time.sleep(1.5)   # kratek premor med šolami — prepreči burst omejitve pri Arnes/Proton
 
     # Kratko sporočilo (brez dolgih seznamov) — v toastu se vidi v enem pogledu
@@ -1758,17 +1768,27 @@ def _email_results_impl(db):
         if not rec:
             napake.append(f"{s.name}: ni e-poštnega naslova")
             continue
-        try:
-            send_email(
-                subject=subject,
-                sender=sender,
-                recipients=rec,
-                body=body,
-                attachments=[("results.pdf", pdf, "application/pdf")],
-            )
-            poslano += 1
-        except Exception as e:
-            napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
+        # ob neuspehu počakamo 10 s in pošljemo še enkrat (zaščita pred omejitvami
+        # tipa »preveč mailov na minuto« pri Arnes/Proton)
+        for poskus in (1, 2):
+            try:
+                send_email(
+                    subject=subject,
+                    sender=sender,
+                    recipients=rec,
+                    body=body,
+                    attachments=[("results.pdf", pdf, "application/pdf")],
+                )
+                poslano += 1
+                break
+            except Exception as e:
+                spor = _napaka_posiljanja(e)
+                print(f"EMAIL NAPAKA → {s.name}: {spor}"
+                      + (" (1. poskus; čakam 10 s in ponovim)" if poskus == 1 else ""))
+                if poskus == 1:
+                    _time.sleep(10)
+                else:
+                    napake.append(f"{s.name}: {spor}")
         _time.sleep(1.5)   # kratek premor med šolami — prepreči burst omejitve pri Arnes/Proton
 
     # Kratko sporočilo (brez dolgih seznamov) — v toastu se vidi v enem pogledu
