@@ -1157,10 +1157,11 @@ def send_invitations_emails(db=Depends(get_db)):
     from app.utils import send_email
 
     db_session = db  # reuse (prek Depends, samodejno zaprt)
-    active_schools = db_session.query(School).filter(School.status == SchoolStatus.ACTIVE.value).all()
+    # VSE šole iz seznama (ne samo »aktivne«) — povabila vedno gredo vsem
+    schools = db_session.query(School).order_by(School.name).all()
 
-    if not active_schools:
-        return {"message": "Ni aktivnih šol za pošiljanje.", "ok": False}
+    if not schools:
+        return {"message": "Ni šol za pošiljanje.", "ok": False}
 
     subject = "Stankov memorial — prijava učencev"
     sender = app_config.smtp_from or app_config.smtp_user or "tekmovanja@arne.gov.si"
@@ -1185,7 +1186,7 @@ def send_invitations_emails(db=Depends(get_db)):
 
     poslano = 0
     napake = []
-    for s in active_schools:
+    for s in schools:
         rec = parse_email_list(s.email)
         if not rec:
             napake.append(f"{s.name}: ni e-poštnega naslova")
@@ -1211,10 +1212,11 @@ def send_invitations_emails(db=Depends(get_db)):
         except Exception as e:
             napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
 
+    # Kratko sporočilo (brez dolgih seznamov) — v toastu se vidi v enem pogledu
     if napake and poslano == 0:
-        return {"message": "Pošiljanje ni uspelo: " + "; ".join(napake), "ok": False}
+        return {"message": f"Pošiljanje ni uspelo ({len(napake)} šol): {napake[0]}", "ok": False}
     if napake:
-        return {"message": f"Povabila poslana na {poslano} šol (napake: {'; '.join(napake)}).", "ok": True}
+        return {"message": f"Povabila poslana na {poslano} od {len(schools)} šol ({len(napake)} neuspešnih).", "ok": True}
     return {"message": f"Povabila poslana na {poslano} šol.", "ok": True}
 
 
