@@ -1186,6 +1186,7 @@ def send_invitations_emails(db=Depends(get_db)):
 
     poslano = 0
     napake = []
+    import time as _time
     for s in schools:
         rec = parse_email_list(s.email)
         if not rec:
@@ -1211,6 +1212,7 @@ def send_invitations_emails(db=Depends(get_db)):
             poslano += 1
         except Exception as e:
             napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
+        _time.sleep(1.5)   # kratek premor med šolami — prepreči burst omejitve pri Arnes/Proton
 
     # Kratko sporočilo (brez dolgih seznamov) — v toastu se vidi v enem pogledu
     if napake and poslano == 0:
@@ -1750,6 +1752,7 @@ def _email_results_impl(db):
     # vsaka šola svoj e-mail (enako kot povabila) — napaka ene ne pokvari druge
     poslano = 0
     napake = []
+    import time as _time
     for s in schools:
         rec = parse_email_list(s.email)
         if not rec:
@@ -1766,6 +1769,7 @@ def _email_results_impl(db):
             poslano += 1
         except Exception as e:
             napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
+        _time.sleep(1.5)   # kratek premor med šolami — prepreči burst omejitve pri Arnes/Proton
 
     # Kratko sporočilo (brez dolgih seznamov) — v toastu se vidi v enem pogledu
     if napake and poslano == 0:
