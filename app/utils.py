@@ -568,7 +568,23 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
         n = _re2.sub(r"\b(2|3)\s*\.?\s*r\b", " ", n)              # 2.r, 3.r, 2r, 3r
         n = _re2.sub(r"\b(drugi|tretji|razred|fantj\w*|punc\w*|dekl\w*|dečk\w*|fantič\w*)\b", " ", n)
         n = _re2.sub(r"\b(m|ž|z)\b", " ", n)                      # samostojni spol
+        n = _re2.sub(r"(\d)\s*m\b", r"\1m", n)                    # "60 m" -> "60m"
         n = _re2.sub(r"\s+", " ", n).strip()
+        return n
+
+    # Kanonični športi = preslikava imen disciplin (VARIANTE, npr. »tek na 60 m«,
+    # »skok v daljino fantje 2.r«, se združijo v 4 standardne). Skupin je VEDNO
+    # 4 športi × 2 razreda × 2 spola = 16 (kombinacije so fiksne spodaj).
+    def _kanon_za(ime):
+        n = _norm_sport(ime)
+        if "60m" in n:
+            return "tek 60m"
+        if "400m" in n:
+            return "tek 400m"
+        if "skok" in n or "daljino" in n:
+            return "skok v daljino"
+        if "vorteksa" in n:
+            return "met vorteksa"
         return n
 
     _disci = _db.query(_Disc).all()
@@ -578,12 +594,12 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
     for _d in _disci:
         if _d.id is None:
             continue
-        sn = _norm_sport(_d.name or "")
+        sn = _kanon_za(_d.name or "")
         if not sn:
             continue
         sport_disc.setdefault(sn, set()).add(_d.id)
         first_name.setdefault(sn, (_d.name or "").replace("♀", "").replace("♂", "").strip())
-    _sporti = sorted(sport_disc.keys())   # po abecedi; stabilen vrstni red
+    _sporti = sorted(sport_disc.keys())   # abecedno; stabilen vrstni red
 
     # Prijavljeni učenci v štartnih listah in iz Pupil.disciplines (ID-ji).
     _start_listi = _db.query(_SL).all()
@@ -610,32 +626,19 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
     _raz_key = {"2.r": 0, "3.r": 1}
     _spol_key = {"M": 0, "Ž": 1}
 
-    # Za vsak kanonični šport ugotovimo, katere (razred, spol) kombinacije obstajajo.
+    # VEDNO 16 skupin (4 športi × 2 razreda × 2 spola) — kombinacije so fiksne;
+    # tudi če v bazi ni podatkov za kombinacijo, se stran izriše z opombo.
+    # Vrstni red: 2.r fantje ×4 športi → 2.r punce ×4 → 3.r fantje ×4 → 3.r punce ×4.
     skupine = []   # [(kanon_ime, razred, spol), ...]
-    for sn in _sporti:
-        dids = sport_disc[sn]
-        komb = set()
-        for did in dids:
-            for ev in ev_by_disc.get(did, []):
-                if ev.pupil and ev.pupil.grade and ev.pupil.gender:
-                    komb.add((ev.pupil.grade, ev.pupil.gender))
-            for p in prijav.get(did, {}).values():
-                if p.grade and p.gender:
-                    komb.add((p.grade, p.gender))
-        for pid, ids in disc_of_pupil.items():
-            if not (ids & {str(d) for d in dids}):
-                continue
-            p = next((x for x in pupils if getattr(x, "id", None) == pid), None)
-            if p and p.grade and p.gender:
-                komb.add((p.grade, p.gender))
-        for raz, spol in komb:
-            skupine.append((sn, raz, spol))
-    # vrstni red: razred, spol, šport
+    for raz in ("2.r", "3.r"):
+        for spol in ("M", "Ž"):
+            for sn in _sporti:
+                skupine.append((sn, raz, spol))
     skupine.sort(key=lambda g: (_raz_key.get(g[1], 9), _spol_key.get(g[2], 9),
                                 _norm_sport(g[0]), g[0]))
     _skupine_ids = set()
     for _s in _sporti:
-        _skupine_ids |= set(sport_disc[_s])
+        _skupine_ids |= set(sport_disc.get(_s, set()))
     # evente omejimo na discipline, ki spadajo pod kakšen šport
     events = [ev for ev in events
               if ev.discipline and ev.discipline_id in _skupine_ids]
@@ -656,7 +659,7 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
     prijavljeni = {}   # (kanon, raz, spol) -> {pupil_id: pupil}
     for (kn, _raz, _spol) in skupine:
         m = {}
-        for did in sport_disc[kn]:
+        for did in sport_disc.get(kn, set()):
             for pid, p in prijav.get(did, {}).items():
                 if (getattr(p, "grade", None) or "") == _raz \
                         and (getattr(p, "gender", None) or "") == _spol:
@@ -719,6 +722,9 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
         sid = ev.pupil.school.id
         row = pts.setdefault(sid, {"school_name": ev.pupil.school.name, "points": 0})
         row["points"] += points_for_position(ev.position if ev.position else 0)
+    # Vse šole v tabeli (tudi tiste brez točk) — po točkah, nato abecedno
+    for s in schools:
+        pts.setdefault(s.id, {"school_name": s.name, "points": 0})
     elems.append(Paragraph("Rezultati po šolah", styles["Heading2"]))
     elems.append(Paragraph("Razvrstitev po seštevku točk (1. mesto = 15 točk, 2. = 12, …, 12. = 1).",
                            styles["Normal"]))
@@ -738,7 +744,7 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
         ime = kanon or "—"
         from app.models import disciplina_smer as _dsmer
         smer = _dsmer(ime)
-        dids = sport_disc[kanon]
+        dids = sport_disc.get(kanon, set())
         multi = (smer == "higher")   # met vorteksa in skok v daljino: 3 poskusi
         # združimo poskuse po učencu (met/skok ima lahko več eventov = poskusov)
         rez = {}

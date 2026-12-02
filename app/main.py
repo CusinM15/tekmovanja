@@ -1701,12 +1701,10 @@ def _email_results_impl(db):
     if not events:
         return {"message": "Ni rezultatov za pošiljanje.", "ok": False}
 
-    active_schools = db_session.query(School).filter(School.status == SchoolStatus.ACTIVE.value).all()
-    if not active_schools:
-        return {"message": "Ni aktivnih šol za pošiljanje.", "ok": False}
-
-    # Pravi PDF (reportlab) — uvodna stran + rezultati po vseh 16 skupinah
-    schools = active_schools
+    # VSE šole iz seznama (tudi tiste brez rezultatov — PDF vključi vse z »-«)
+    schools = db_session.query(School).order_by(School.name).all()
+    if not schools:
+        return {"message": "Ni šol za pošiljanje.", "ok": False}
     pupils = db_session.query(Pupil).all()
     records = db_session.query(Record).all()
     from app import nastavitve as _nast
@@ -1750,7 +1748,7 @@ def _email_results_impl(db):
     # vsaka šola svoj e-mail (enako kot povabila) — napaka ene ne pokvari druge
     poslano = 0
     napake = []
-    for s in active_schools:
+    for s in schools:
         rec = parse_email_list(s.email)
         if not rec:
             napake.append(f"{s.name}: ni e-poštnega naslova")
@@ -1767,10 +1765,11 @@ def _email_results_impl(db):
         except Exception as e:
             napake.append(f"{s.name}: {_napaka_posiljanja(e)}")
 
+    # Kratko sporočilo (brez dolgih seznamov) — v toastu se vidi v enem pogledu
     if napake and poslano == 0:
-        return {"message": "Pošiljanje ni uspelo: " + "; ".join(napake), "ok": False}
+        return {"message": f"Pošiljanje ni uspelo ({len(napake)} šol): {napake[0]}", "ok": False}
     if napake:
-        return {"message": f"Rezultati poslani na {poslano} šol (napake: {'; '.join(napake)}).", "ok": True}
+        return {"message": f"Rezultati poslani na {poslano} od {len(schools)} šol ({len(napake)} neuspešnih).", "ok": True}
     return {"message": f"Rezultati poslani na {poslano} šol.", "ok": True}
 
 # === DATA DELETION ===
