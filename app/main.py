@@ -1233,13 +1233,21 @@ def send_invitations_emails(db=Depends(get_db)):
 
 
 def _napaka_posiljanja(e):
-    """Človeku prijazno sporočilo ob napaki pošiljanja e-pošte."""
+    """Človeku prijazno sporočilo ob napaki pošiljanja e-pošte — vedno z
+    naslovom strežnika (host:port) in tipom napake, da se točno ve, kaj ni
+    dosegljivo."""
     import socket
+    host = app_config.smtp_host or "127.0.0.1"
+    port = app_config.smtp_port or 1025
     if isinstance(e, socket.gaierror):
-        return ("SMTP strežnik ni dosegljiv (DNS napaka). Preveri naslov strežnika "
-                f"v Nastavitvah e-pošte ({app_config.smtp_host}:{app_config.smtp_port}) in internetno povezavo.")
+        return (f"SMTP strežnik {host}:{port} ni dosegljiv (DNS napaka: {e}). "
+                "Preveri naslov strežnika v Nastavitvah e-pošte in internetno povezavo.")
+    if isinstance(e, (ConnectionRefusedError, TimeoutError, ConnectionError)):
+        return (f"SMTP strežnik {host}:{port} ni dosegljiv ({type(e).__name__}: {e}). "
+                "Preveri, ali je poštni strežnik zagnan (npr. Proton Bridge), ter "
+                "naslov in vrata v Nastavitvah e-pošte.")
     msg = str(e) or type(e).__name__
-    return f"Pošiljanje ni uspelo: {msg}"
+    return f"Pošiljanje ni uspelo: {type(e).__name__}: {msg}"
 
 
 
@@ -1693,7 +1701,7 @@ def email_results(db=Depends(get_db)):
         import traceback
         traceback.print_exc()
         print(f"send-results NAPAKA (traceback zgoraj): {e}")
-        return {"message": "Napaka pri pošiljanju rezultatov: " + str(e), "ok": False}
+        return {"message": f"Napaka pri pošiljanju rezultatov: {type(e).__name__}: {e}", "ok": False}
 
 
 def _email_results_impl(db):
