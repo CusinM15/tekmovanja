@@ -655,15 +655,27 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
         return (ime or "").replace("♀", "").replace("♂", "").strip()
 
     # Prijavljeni učenci po skupini (kanonični šport × razred × spol) — iz štartnih
-    # list; prikažejo se na PDF TUDI če še nimajo rezultata.
+    # list IN iz Pupil.disciplines (ID-ji); prikažejo se na PDF TUDI če še nimajo
+    # rezultata (celotna tabela). Učenec, vpisan v disciplino a ne v štartni listi,
+    # zato ne sme manjkati.
     prijavljeni = {}   # (kanon, raz, spol) -> {pupil_id: pupil}
     for (kn, _raz, _spol) in skupine:
         m = {}
-        for did in sport_disc.get(kn, set()):
+        _dids = sport_disc.get(kn, set())
+        # 1) iz štartnih list
+        for did in _dids:
             for pid, p in prijav.get(did, {}).items():
                 if (getattr(p, "grade", None) or "") == _raz \
                         and (getattr(p, "gender", None) or "") == _spol:
                     m[pid] = p
+        # 2) iz Pupil.disciplines (učenci, vpisani v šport, tudi če niso v štartni listi)
+        for p in pupils:
+            if (getattr(p, "grade", None) or "") != _raz \
+                    or (getattr(p, "gender", None) or "") != _spol:
+                continue
+            ids = disc_of_pupil.get(p.id, set())
+            if ids and any(str(d) in ids for d in _dids):
+                m[p.id] = p
         prijavljeni[(kn, _raz, _spol)] = m
 
     elems = []
