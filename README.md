@@ -13,6 +13,57 @@ vse poteka s kliki, brez ukazne vrstice.
 
 ---
 
+## 0. Postavitev na nov računalnik (Windows) — vse v nekaj korakih
+
+### 0.1 GitHub predpogoji
+
+Git in Python morata biti nameščena. Python namesti z
+https://www.python.org/downloads/ in med namestitvijo **obkljukaj
+"Add python.exe to PATH"**.
+
+### 0.2 Kloniraj repo (git clone)
+
+Odpri **PowerShell** (ali `cmd`) in poženi:
+
+```bash
+cd %USERPROFILE%\Documents   # ali katero koli mapo po želji
+git clone git@github.com:CusinM15/tekmovanja.git
+cd tekmovanja
+```
+
+> Če nimaš nastavljenega SSH-ja do GitHub-a, uporabi HTTPS namesto
+> `git@github.com:...` — povej, da te vpraša za uporabniško ime in
+> token (Personal Access Token), ne za geslo.
+
+### 0.3 Prvi zagon z enim klikom
+
+Dvoklikni na **`zagon.cmd`** v mapi projekta. Skripta sama naredi VSE:
+`git pull` → ustvari `venv` (samo prvič) → `pip install -r requirements.txt`
+→ požene aplikacijo. Po nekaj sekundah odpri v brskalniku:
+
+**http://127.0.0.1:8000/**
+
+> Windows včasih vpraša: *"Do you want to allow this app to make
+> changes to your device?"* → klikni **Da**.
+
+### 0.4 Desktop ikona (opcijsko, priporočeno)
+
+Da app zaženeš vsakič z enega klika na namizju (brez iskanja mape):
+
+```powershell
+cd C:\Pot\do\tekmovanja        # v mapo, kamor si kloniral
+powershell -ExecutionPolicy Bypass -File .\desktop_kratice.ps1
+```
+
+Skripta na namizju ustvari ikono **`tekmovanja`**. Dvoklik jo zažene in
+odpre brskalnik na `http://127.0.0.1:8000`. To narediš samo enkrat.
+
+> Če ikono premakneš, najprej izbrišeš repo (ali ga premakneš), izbriši
+> ikono in `tekmovanja_run.cmd` z namizja ter `desktop_kratice.ps1`
+> zaženi znova — ikona zopet kaže na pravo pot.
+
+---
+
 ## 1. Zagon (lokalno)
 
 ### Predpogoji
