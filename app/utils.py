@@ -944,18 +944,32 @@ def results_pdf_bytes(events, title="Tekmovanja — rezultati", subtitle="Tekmov
 def start_list_pdf_bytes(start_list, pupils, discipline_name, grade, kraj_datum=None):
     """Pravi PDF s štartno listo — brez glave s sliko/šolo.
 
-    Vsebina: disciplina + razred (naslov), datum tekmovanja (kraj, datum) in
-    tabela Učenec | Šola | Rezultat (prazen prostor za vpis; met/skok 3 polja).
+    Vsebina: disciplina + razred + spol (naslov), datum tekmovanja (kraj, datum),
+    tabela Št. | Učenec (♂/♀) | Šola | Rezultat (prazen prostor za vpis; met/skok 3 polja).
     """
     from io import BytesIO
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.units import cm
-    from reportlab.lib import colors
-    from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+    from reportlab.platypus import SimpleDocTemplate
 
     buf = BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1.5 * cm, bottomMargin=1.5 * cm)
+    elems = _start_list_elems(start_list, pupils, discipline_name, grade, kraj_datum=kraj_datum)
+    doc.build(elems)
+    return buf.getvalue()
+
+
+def _start_list_elems(start_list, pupils, discipline_name, grade, kraj_datum=None):
+    """Elementi (platypus) za ENU štartno listo — naslov + datum + tabela.
+
+    Skupna gradnja za posamezen PDF in za »vse štartne liste v eni datoteki«
+    (vsaka lista svoja stran prek PageBreak pri klicatelju).
+    """
+    from reportlab.lib.units import cm
+    from reportlab.lib import colors
+    from reportlab.platypus import Paragraph, Spacer, Table, TableStyle
+    from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+
     styles = getSampleStyleSheet()
     font = _reg_fonts()
     for s in ("Title", "Heading2", "Normal"):
@@ -963,8 +977,14 @@ def start_list_pdf_bytes(start_list, pupils, discipline_name, grade, kraj_datum=
 
     elems = []
 
-    # ── naslov: disciplina + razred (edina glava) ────────────────
-    elems.append(Paragraph(f"{discipline_name} — {grade} razred", styles["Title"]))
+    # ── naslov: disciplina + spol + razred ─────────────────────
+    # Spol liste (če je znan) dodamo kot ikono ♂/♀ za imenom discipline
+    # (npr. 'tek 60m ♂ — 2.r razred').
+    naslov = discipline_name or "—"
+    spol_l = getattr(start_list, "gender", None) if start_list is not None else None
+    if spol_l and not (("♂" in naslov) or ("♀" in naslov)):
+        naslov = f"{naslov} {'♂' if str(spol_l).upper() == 'M' else '♀'}"
+    elems.append(Paragraph(f"{naslov} — {grade} razred", styles["Title"]))
     # ── datum tekmovanja pod naslovom (poln datum, ne zgolj letnica) ──
     if not kraj_datum and start_list is not None and getattr(start_list, "event_date", None):
         ed = start_list.event_date
@@ -979,32 +999,37 @@ def start_list_pdf_bytes(start_list, pupils, discipline_name, grade, kraj_datum=
     multi = (enota_za_disciplino(discipline_name) in ("m", "cm"))
 
     if multi:
-        header = [_cell_par("Učenec", font, size=10),
+        header = [_cell_par("Št.", font, size=10),
+                  _cell_par("Učenec", font, size=10),
                   _cell_par("Šola", font, size=10),
                   _cell_par("1.", font, size=10),
                   _cell_par("2.", font, size=10),
                   _cell_par("3.", font, size=10)]
-        n_cols = 5
+        n_cols = 6
     else:
-        header = [_cell_par("Učenec", font, size=10),
+        header = [_cell_par("Št.", font, size=10),
+                  _cell_par("Učenec", font, size=10),
                   _cell_par("Šola", font, size=10),
                   _cell_par("Rezultat", font, size=10)]
-        n_cols = 3
+        n_cols = 4
     data = [header]
-    for pupil in pupils:
-        row = [_cell_par(f"{pupil.first_name} {pupil.last_name}", font, size=10),
+    for i, pupil in enumerate(pupils, start=1):
+        spol_ik = "♂" if (pupil.gender or "").upper() == "M" else "♀"
+        row = [_cell_par(str(i), font, size=10),
+               _cell_par(f"{spol_ik} {pupil.first_name} {pupil.last_name}", font, size=10),
                # Šola razširjena + Paragraph: "OŠ Josipa Vandota Kranjska Gora" se
                # zlomi znotraj celice in ne prelije čez rob.
                _cell_par(pupil.school.name if pupil.school else "", font, size=10)]
-        row += [_cell_par("", font, size=10) for _ in range(n_cols - 2)]  # prazen prostor za vpis
+        row += [_cell_par("", font, size=10) for _ in range(n_cols - 3)]  # prazen prostor za vpis
         data.append(row)
     if len(data) == 1:
-        row = [_cell_par("Ni učencev na listi.", font, size=10),
+        row = [_cell_par("", font, size=10),
+               _cell_par("Ni učencev na listi.", font, size=10),
                _cell_par("", font, size=10)]
-        row += [_cell_par("", font, size=10) for _ in range(n_cols - 2)]
+        row += [_cell_par("", font, size=10) for _ in range(n_cols - 3)]
         data.append(row)
 
-    widths = ([6.0 * cm, 7.0 * cm] + [1.7 * cm] * (n_cols - 2)) if multi else [7.0 * cm, 7.0 * cm, 3.0 * cm]
+    widths = ([1.1 * cm, 5.5 * cm, 6.5 * cm] + [1.7 * cm] * (n_cols - 3)) if multi else [1.1 * cm, 6.5 * cm, 6.5 * cm, 2.9 * cm]
     t = Table(data, repeatRows=1, colWidths=widths)
     t.setStyle(TableStyle([
         ("FONTNAME", (0, 0), (-1, 0), font),
@@ -1016,7 +1041,30 @@ def start_list_pdf_bytes(start_list, pupils, discipline_name, grade, kraj_datum=
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
     ]))
     elems.append(t)
+    return elems
 
+
+def vse_startne_liste_pdf_bytes(seznami, kraj_datum=None):
+    """Vse štartne liste v ENI PDF datoteki — vsaka lista svoja stran (PageBreak).
+
+    seznami: list of dicts z ključi: start_list (objekt), pupils, discipline_name, grade.
+    """
+    from io import BytesIO
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.units import cm
+    from reportlab.platypus import SimpleDocTemplate, PageBreak
+
+    buf = BytesIO()
+    doc = SimpleDocTemplate(buf, pagesize=A4, topMargin=1.5 * cm, bottomMargin=1.5 * cm)
+    elems = []
+    for i, item in enumerate(seznami):
+        elems.extend(_start_list_elems(
+            item.get("start_list"), item.get("pupils") or [],
+            item.get("discipline_name") or "—", item.get("grade") or "",
+            kraj_datum=kraj_datum,
+        ))
+        if i < len(seznami) - 1:
+            elems.append(PageBreak())
     doc.build(elems)
     return buf.getvalue()
 

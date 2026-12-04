@@ -242,10 +242,11 @@
     <p class="opis">Po uvozu vseh podatkov kliknite gumb in iz vpisanih disciplin nastane vseh 16 štartnih list (4 discipline × 2 razreda × 2 spola).</p>
     <div class="vrstica-gumbov">
       <button class="gumb gumb-zelen" onclick="ustvariStartneListe()">🔄 Ustvari štartne liste (vseh 16)</button>
+      <a class="gumb gumb-moder" href="/start-lists/pdf/all" target="_blank">📄 PDF vse štartne liste (ena datoteka)</a>
       <button class="gumb gumb-rdec" onclick="izbrisiVseStartne()">🗑️ Izbriši štartne liste</button>
     </div>
     <table class="sortable">
-      <thead><tr><th>Disciplina</th><th>Razred</th><th>Datum</th><th></th></tr></thead>
+      <thead><tr><th>Disciplina</th><th>Spol</th><th>Razred</th><th>Datum</th><th>Št. učencev</th><th></th></tr></thead>
       <tbody id="tabela-startne"></tbody>
     </table>
     <div class="prazno" id="prazno-startne" style="display:none">Ni še štartnih list.</div>
@@ -1454,10 +1455,13 @@ function natovoriStartne(){
     var vrstice = '';
     for (var i = 0; i < seznami.length; i++){
       var l = seznami[i];
+      var spol = (l.gender || '').toUpperCase() === 'Ž' ? '♀' : '♂';
       vrstice += '<tr>' +
         '<td>' + esc(l.discipline_name || '—') + '</td>' +
+        '<td>' + spol + '</td>' +
         '<td>' + esc(l.grade) + '</td>' +
         '<td>' + datumLepo(l.event_date) + '</td>' +
+        '<td>' + (l.pupil_count || 0) + '</td>' +
         '<td style="text-align:right">' +
           '<a class="povezava" href="/start-lists/' + l.id + '/pdf" target="_blank">📄 PDF</a>&nbsp;&nbsp;' +
           '<span class="povezava rdeca" onclick="izbrisiStartno(' + l.id + ')">🗑️ Izbriši</span>' +

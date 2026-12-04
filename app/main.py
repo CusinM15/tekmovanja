@@ -2211,6 +2211,39 @@ def save_smtp_settings(
     return {"message": "Nastavitve e-pošte so shranjene."}
 
 
+@app.get("/start-lists/pdf/all")
+def all_start_lists_pdf(db=Depends(get_db)):
+    """Vse štartne liste v ENI PDF datoteki — vsaka lista svoja stran (za printanje)."""
+    from app.utils import vse_startne_liste_pdf_bytes
+    from starlette.responses import Response
+
+    lists = db.query(StartList).order_by(StartList.id).all()
+    if not lists:
+        raise HTTPException(status_code=404, detail="Ni štartnih list.")
+
+    from app import nastavitve as _nast
+    _s = _nast.get()
+    kraj_datum = (_s.get("kraj_datum") or "").strip()
+
+    seznami = []
+    for sl in lists:
+        discipline_name = sl.discipline.name if sl.discipline else "—"
+        seznami.append({
+            "start_list": sl,
+            "pupils": sl.pupils,
+            "discipline_name": discipline_name,
+            "grade": sl.grade,
+        })
+
+    pdf = vse_startne_liste_pdf_bytes(seznami, kraj_datum=kraj_datum or None)
+    filename = "startne_liste_vse.pdf"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
+
+
 @app.get("/start-lists/{start_list_id}/pdf")
 def start_list_pdf(start_list_id: int, db=Depends(get_db)):
     """Pravi PDF s štartno listo."""
