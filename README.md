@@ -15,11 +15,25 @@ vse poteka s kliki, brez ukazne vrstice.
 
 ## 0. Postavitev na nov računalnik (Windows) — vse v nekaj korakih
 
-### 0.1 GitHub predpogoji
+### 0.1 Predpogoji: namesti Git in Python
 
-Git in Python morata biti nameščena. Python namesti z
-https://www.python.org/downloads/ in med namestitvijo **obkljukaj
-"Add python.exe to PATH"**.
+Najprej namesti **Git** (potreben za `git clone`) z uradne strani:
+
+**https://git-scm.com/install/windows**
+
+Ob namestitvi pusti privzete nastavitve (klikaj **Next** do konca). Po koncu
+odpri novo okno **PowerShell** in preveri, da je Git nameščen:
+
+```powershell
+git --version
+```
+
+Nato namesti še **Python** z https://www.python.org/downloads/ in med
+namestitvijo **obkljukaj "Add python.exe to PATH"**. Preveri:
+
+```powershell
+python --version
+```
 
 ### 0.2 Kloniraj repo (git clone)
 
@@ -61,6 +75,23 @@ odpre brskalnik na `http://127.0.0.1:8000`. To narediš samo enkrat.
 > Če ikono premakneš, najprej izbrišeš repo (ali ga premakneš), izbriši
 > ikono in `tekmovanja_run.cmd` z namizja ter `desktop_kratice.ps1`
 > zaženi znova — ikona zopet kaže na pravo pot.
+
+### 0.5 Zagon na drugem računalniku na hitro
+
+Ko enkrat imaš Git, Python in to repo klonirano, zadošča:
+
+1. `git clone ...` (ali `git pull origin main` za posodobitev),
+2. enkrat `venv\Scripts\pip install -r requirements.txt`,
+3. dvoklik na **`zagon.cmd`**,
+4. po želji **`desktop_kratice.ps1`** za ikono na namizju.
+
+---
+
+## ☕ Podpri projekt
+
+Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
+
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
 
 ---
 
