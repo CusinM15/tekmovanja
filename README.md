@@ -39,26 +39,43 @@ python --version
 
 Odpri **PowerShell** (ali `cmd`) in poženi:
 
-```bash
-cd %USERPROFILE%\Documents   # ali katero koli mapo po želji
-git clone git@github.com:CusinM15/tekmovanja.git
+```powershell
+cd $env:USERPROFILE\Documents   # ali katero koli mapo po želji
+git clone https://github.com/CusinM15/tekmovanja.git
 cd tekmovanja
 ```
 
-> Če nimaš nastavljenega SSH-ja do GitHub-a, uporabi HTTPS namesto
-> `git@github.com:...` — povej, da te vpraša za uporabniško ime in
-> token (Personal Access Token), ne za geslo.
+> Pri HTTPS clone te GitHub prvič vpraša za uporabniško ime in geslo —
+> za geslo vpiši svoj **Personal Access Token** (ne običajnega gesla).
+> Če želiš to narediti samo enkrat in potem vpisovati manj, lahko po
+> klonu nastaviš še:
+>
+> ```powershell
+> git config credential.helper manager
+> ```
 
 ### 0.3 Prvi zagon z enim klikom
 
-Dvoklikni na **`zagon.cmd`** v mapi projekta. Skripta sama naredi VSE:
-`git pull` → ustvari `venv` (samo prvič) → `pip install -r requirements.txt`
-→ požene aplikacijo. Po nekaj sekundah odpri v brskalniku:
+**Najlažje (dvoklik):** dvoklikni na **`zagon.cmd`** v mapi projekta.
+Skripta sama poskrbi za vse: ustvari `venv` (samo prvič) → požene
+aplikacijo. Po nekaj sekundah odpri v brskalniku:
 
 **http://127.0.0.1:8000/**
 
 > Windows včasih vpraša: *"Do you want to allow this app to make
 > changes to your device?"* → klikni **Da**.
+
+**Rocno v PowerShell (isti zagon, brez .cmd):** `zagon.ps1` je ista
+skripta, ki jo kliče `zagon.cmd`. Če jo želiš zagnati neposredno,
+odpri **PowerShell** v mapi projekta in poženi:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\zagon.ps1
+```
+
+(opcijsko `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in
+potem samo `.\zagon.ps1`). Skripta sama najde mapo projekta, zato jo
+lahko zaženeš tudi iz katerega koli drugega imenika.
 
 ### 0.4 Desktop ikona (opcijsko, priporočeno)
 
