@@ -85,16 +85,6 @@ Ko enkrat imaš Git, Python in to repo klonirano, zadošča:
 3. dvoklik na **`zagon.cmd`**,
 4. po želji **`desktop_kratice.ps1`** za ikono na namizju.
 
----
-
-## ☕ Podpri projekt
-
-Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
-
-[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
-
----
-
 ## 1. Zagon (lokalno)
 
 ### Predpogoji
@@ -220,3 +210,11 @@ liste — nastopi se potem vidijo v karticah na zavihku **Rezultati** kot `x/N`
 - Testiranje API-ja: `http://127.0.0.1:8000/docs` (Swagger).
 
 Licenca: MIT (glej `LICENSE`).
+
+---
+
+## ☕ Podpri projekt
+
+Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
+
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
