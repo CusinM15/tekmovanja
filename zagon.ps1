@@ -1,8 +1,9 @@
 # ============================================================
 #  zagon.ps1 - Tekmovanja (Stankov memorial) na Windows
 #  Zazene app: venv (ce ga ni, ga ustvari) -> run.py
-#  Ce Python ni najden, ga skripta sama NAMESTI (winget ali
-#  uradni python.org installer) in ga doda na PATH.
+#  Ce Python ni najden, ga skripta sama NAMESTI iz uradnega
+#  python.org installerja (per-user, brez admin gesla) in ga
+#  doda na PATH.
 #  POZOR: git pull in pip install naredi uporabnik SAM na zacetku
 #  (start.ps1 / rocno v terminalu) - tukaj se vsakic samo pozenemo.
 #  Skripto zazeni iz kateregakoli imenika (sama najde repo ob sebi).
@@ -99,43 +100,40 @@ function Add-PythonToPath {
     }
 }
 
-# 1c) Namesti Python, ce ga ni (winget -> python.org installer).
+# 1c) Namesti Python, ce ga ni. Uporabimo URADNI python.org installer
+#     z izkljucno per-user namestitvijo (InstallAllUsers=0, brez
+#     launcherja za vse uporabnike) - to NE zahteva admin gesla,
+#     namesti samo za trenutnega uporabnika in doda na USER PATH.
 function Install-Python {
     Write-Host ""
-    Write-Host "Python ni bil najden. Poskusam ga namestiti sam ..." -ForegroundColor Cyan
+    Write-Host "Python ni bil najden. Namestim ga (per-user, brez admin gesla) ..." -ForegroundColor Cyan
+    Write-Host "To lahko traja nekaj minut (prenos ~25 MB)." -ForegroundColor DarkGray
 
-    # a) winget (Windows 10/11 App Installer)
-    $winget = Get-Command winget -ErrorAction SilentlyContinue
-    if ($winget) {
-        Write-Host "  [winget] Namestim Python 3.12 (to lahko traja nekaj minut) ..." -ForegroundColor DarkGray
-        $oldEAP = $ErrorActionPreference
-        $ErrorActionPreference = "Continue"
-        & winget install -e --id Python.Python.3.12 --silent --accept-package-agreements --accept-source-agreements 2>$null | Out-Null
-        $rc = $LASTEXITCODE
-        $ErrorActionPreference = $oldEAP
-        if ($rc -eq 0) { return $true }
-        Write-Host "  [winget] ni uspel (exit $rc) - poskusam s python.org." -ForegroundColor Yellow
-    } else {
-        Write-Host "  winget ni na voljo - poskusam s python.org." -ForegroundColor DarkGray
-    }
-
-    # b) uradni python.org tihi installer (per-user, doda na PATH)
     $tmpDir = if ($env:TEMP) { $env:TEMP } else { Join-Path $env:LOCALAPPDATA "Temp" }
-    $installer = Join-Path $tmpDir "python-3.12-installer.exe"
+    $installer = Join-Path $tmpDir "python-3.12.10-amd64.exe"
     $url = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
     try {
-        Write-Host "  [python.org] Prenasam $url ..." -ForegroundColor DarkGray
+        Write-Host "  Prenasam $url ..." -ForegroundColor DarkGray
         $oldEAP = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
         Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
-        Write-Host "  [python.org] Namestim (tiho, per-user, na PATH) ..." -ForegroundColor DarkGray
-        $p = Start-Process -FilePath $installer -ArgumentList "/quiet","InstallAllUsers=0","PrependPath=1","Include_test=0","Include_launcher=1","SimpleInstall=1" -Wait -PassThru
+        if (-not (Test-Path $installer)) { throw "prenos ni uspel" }
+
+        Write-Host "  Namestim (tiho, per-user, na USER PATH) ..." -ForegroundColor DarkGray
+        # InstallAllUsers=0 -> per-user, brez UAC/admin gesla.
+        # PrependPath=1 -> doda na PATH. Include_launcher=0 -> brez
+        # system-wide py launcherja (ta bi lahko zahteval admin).
+        $p = Start-Process -FilePath $installer `
+            -ArgumentList "/quiet","InstallAllUsers=0","PrependPath=1",`
+                          "Include_launcher=0","Include_test=0","Include_doc=0",`
+                          "Include_tcltk=0","Include_pip=1" `
+            -Wait -PassThru
         $rc = $p.ExitCode
         $ErrorActionPreference = $oldEAP
         if ($rc -eq 0) { return $true }
-        Write-Host "  [python.org] installer exit code: $rc" -ForegroundColor Yellow
+        Write-Host "  installer exit code: $rc (ni nujno napaka)." -ForegroundColor Yellow
     } catch {
-        Write-Host "  [python.org] napaka: $($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host "  napaka pri namestitvi: $($_.Exception.Message)" -ForegroundColor Yellow
     }
     return $false
 }
@@ -143,15 +141,22 @@ function Install-Python {
 $python = Find-Python
 if (-not $python) {
     if (Install-Python) {
-        # po namestitvi ponovno poisci (installer ga da v %LOCALAPPDATA%\Programs\Python)
+        # po namestitvi ponovno poisci (per-user install gre v
+        # %LOCALAPPDATA%\Programs\Python\Python3xx)
         $python = Find-Python
     }
 }
 if (-not $python) {
     Write-Host ""
-    Write-Host "Python se ni namestil (ni interneta ali pa je namestitev" -ForegroundColor Red
-    Write-Host "blokirana). Namesti ga rocno s https://www.python.org/downloads/" -ForegroundColor Yellow
-    Write-Host "in OBKLJUKAJ 'Add python.exe to PATH'. Nato zazeni skripto se enkrat." -ForegroundColor Yellow
+    Write-Host "Python se ni namestil (morda ni interneta ali pa je" -ForegroundColor Red
+    Write-Host "namestitev blokirana). Namesti ga rocno:" -ForegroundColor Red
+    Write-Host "  1) Odpri https://www.python.org/downloads/" -ForegroundColor Yellow
+    Write-Host "  2) Klikni 'Download Python 3.x' in pozeni installer" -ForegroundColor Yellow
+    Write-Host "  3) OBKLJUKAJ 'Add python.exe to PATH' (spodaj levo)" -ForegroundColor Yellow
+    Write-Host "  4) Klikni 'Install Now' in pocakaj" -ForegroundColor Yellow
+    Write-Host "  5) Nato zazeni zagon.cmd se enkrat" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "Preveri: odpri PowerShell in vpisi:  python --version" -ForegroundColor Cyan
     exit 1
 }
 Add-PythonToPath -pythonExe $python

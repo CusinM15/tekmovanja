@@ -15,7 +15,7 @@ vse poteka s kliki, brez ukazne vrstice.
 
 ## 0. Postavitev na nov računalnik (Windows) — vse v nekaj korakih
 
-### 0.1 Predpogoji: namesti Git (Python po potrebi namesti kar skripta)
+### 0.1 Predpogoji: namesti Git (Python poskrbi skripta)
 
 Najprej namesti **Git** (potreben za `git clone`) z uradne strani:
 
@@ -29,9 +29,10 @@ git --version
 ```
 
 **Python ti ni treba namestiti vnaprej** — če ga `zagon.cmd` ne najde, ga
-namesti sam (prek `winget`, če ni na voljo, pa z uradnega python.org) in ga
-doda na PATH. Če ga vseeno želiš namestiti ročno: z https://www.python.org/downloads/
-in med namestitvijo **obkljukaj "Add python.exe to PATH"**. Preveri:
+namesti sam: z uradnega python.org installerja, **samo za tega uporabnika
+(per-user), brez admin gesla**, in ga doda na PATH. Če ga vseeno želiš
+namestiti ročno: z https://www.python.org/downloads/ in med namestitvijo
+**obkljukaj "Add python.exe to PATH"**. Preveri:
 
 ```powershell
 python --version
@@ -213,7 +214,7 @@ liste — nastopi se potem vidijo v karticah na zavihku **Rezultati** kot `x/N`
 | Vrata 8000 so zasedena | Drug program uporablja 8000. Ustavite ga ali spremenite port v `run.py`. |
 | `Errno 98: Address already in use` | Kot zgoraj; na Windows: `netstat -ano | findstr :8000`, končajte PID. |
 | `ModuleNotFoundError` | Ponovite `pip install -r requirements.txt`. |
-| "Python ni bil najden" | Skripta Python poišče na PATH in v znanih mapah (per-user `%LOCALAPPDATA%\Programs\Python`, `C:\Python*`, `Program Files`), preskoči Microsoft Store "okence" in ga, če ga ni nikjer, **namesti sama** (winget → python.org) ter doda na PATH. Če se namestitev ne izvede (ni interneta / blokirano), namesti Python ročno s https://www.python.org/downloads/ in **obkljukaj "Add python.exe to PATH"**. |
+| "Python ni bil najden" | Skripta Python poišče na PATH in v znanih mapah (`%LOCALAPPDATA%\Programs\Python`, `C:\Python*`, `Program Files`), preskoči Microsoft Store "okence" in ga, če ga ni nikjer, **namesti sama** — z uradnega python.org installerja **per-user (brez admin gesla)** in ga doda na PATH. Če se namestitev ne izvede (ni interneta / blokirano), namesti Python ročno po korakih v razdelku **0.1** in nato znova poženi `zagon.cmd`. |
 | Star UI v brskalniku | Osvežite z **Ctrl+Shift+R** (trdi reload). |
 | Podatki šol se ne pokažejo | Preverite, da je `tekmovanja.db` v mapi projekta; seed se izvede ob zagonu. |
 
