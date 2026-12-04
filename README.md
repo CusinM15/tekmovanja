@@ -211,6 +211,7 @@ liste — nastopi se potem vidijo v karticah na zavihku **Rezultati** kot `x/N`
 | Vrata 8000 so zasedena | Drug program uporablja 8000. Ustavite ga ali spremenite port v `run.py`. |
 | `Errno 98: Address already in use` | Kot zgoraj; na Windows: `netstat -ano | findstr :8000`, končajte PID. |
 | `ModuleNotFoundError` | Ponovite `pip install -r requirements.txt`. |
+| "Napaka pri ustvarjanju venv" | Skripta sama poskusi `py` in `python`. Če oba spodletita: v PowerShell preveri `py --version` in `python --version`; če Python manjka, ga namesti s https://www.python.org/downloads/ in **obkljukaj "Add python.exe to PATH"**, nato izbriši mapo `venv` v projektu in zaženi znova. |
 | Star UI v brskalniku | Osvežite z **Ctrl+Shift+R** (trdi reload). |
 | Podatki šol se ne pokažejo | Preverite, da je `tekmovanja.db` v mapi projekta; seed se izvede ob zagonu. |
 

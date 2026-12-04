@@ -31,11 +31,36 @@ if (-not $python) {
 Write-Host "Python ukaz: $python"
 
 # 2) venv (ustvari samo prvic; pip install opravi uporabnik sam na zacetku)
-if (-not (Test-Path "venv")) {
+#    Odporno ustvarjanje: ce venv ze obstaja ampak je nepopoln (npr. po
+#    prekinjenem zagonu), ga odstrani in naredi na novo. Poskusa 'py',
+#    potem 'python' - ce prvi ne deluje.
+$venvPython = Join-Path $PSScriptRoot "venv\Scripts\python.exe"
+if (-not (Test-Path $venvPython)) {
+    if (Test-Path (Join-Path $PSScriptRoot "venv")) {
+        Write-Host "Najden nepopoln/poskodovan venv - odstranjujem in ustvarjam na novo." -ForegroundColor Yellow
+        Remove-Item -Recurse -Force (Join-Path $PSScriptRoot "venv")
+    }
     Write-Host ""
     Write-Host "[1/2] Ustvarjam venv (prvic) ..." -ForegroundColor Cyan
-    & $python -m venv venv
-    if ($LASTEXITCODE -ne 0) { Write-Host "Napaka pri ustvarjanju venv." -ForegroundColor Red; exit 1 }
+    $venvOk = $false
+    foreach ($cand in @("py", "python")) {
+        if (-not (Get-Command $cand -ErrorAction SilentlyContinue)) { continue }
+        Write-Host "  poskusam: $cand -m venv venv"
+        & $cand -m venv venv
+        if (($LASTEXITCODE -eq 0) -and (Test-Path $venvPython)) { $venvOk = $true; break }
+        # neuspeh: pocisti in poskusi z drugim interpreterjem
+        Write-Host "  $cand ni uspel (exit code: $LASTEXITCODE)." -ForegroundColor Yellow
+        if (Test-Path (Join-Path $PSScriptRoot "venv")) {
+            Remove-Item -Recurse -Force (Join-Path $PSScriptRoot "venv")
+        }
+    }
+    if (-not $venvOk) {
+        Write-Host ""
+        Write-Host "Napaka pri ustvarjanju venv." -ForegroundColor Red
+        Write-Host "Namesti Python s https://www.python.org/downloads/ in OBKLJUKAJ 'Add python.exe to PATH'," -ForegroundColor Yellow
+        Write-Host "nato pozeni skripto se enkrat." -ForegroundColor Yellow
+        exit 1
+    }
 }
 
 # 3) zagon
