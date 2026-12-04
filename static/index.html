@@ -29,7 +29,7 @@
   h2{font-size:20px;margin-bottom:6px;color:var(--zelen-temna);}
   .opis{color:var(--siva);font-size:14px;margin-bottom:18px;}
   .vrstica-gumbov{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
-  .gumb{padding:12px 20px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;display:inline-flex;align-items:center;gap:8px;}
+  .gumb{padding:12px 20px;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;color:#fff;display:inline-flex;align-items:center;gap:8px;text-decoration:none;}
   .gumb:disabled{opacity:.5;cursor:not-allowed;}
   .gumb-zelen{background:var(--zelen);} .gumb-zelen:hover{background:var(--zelen-temna);}
   .gumb-moder{background:var(--modra);} .gumb-moder:hover{background:#0d47a1;}
@@ -766,13 +766,18 @@ function natovoriDejavnost(){
     });
     var vrstice = '';
     var st = 0;
+    // Nevtralna disciplina (gender prazen, ime brez ♂/♀) velja za OBA spola;
+    // spolno označena (ime z ikono ali gender M/Ž) samo za svoj spol.
+    var imaIkono = disc && /[♂♀]/.test(disc.name || '');
+    var nevtralna = disc && !imaIkono && (!disc.gender || disc.gender === '');
     ucenci.forEach(function(u){
       var nm = u.first_name + ' ' + u.last_name;
       // vključi če je v štartni listi te discipline ali že ima rezultat
       var jeNaListi = liste.some(function(l){ return (l.pupil_names || []).indexOf(nm) !== -1; });
-      var jeFant = (disc && disc.name.indexOf('♀') === -1);
-      if (jeNaListi || (jeFant && u.gender === 'M' && cas[u.id] !== undefined) ||
-          (!jeFant && u.gender === 'Ž' && cas[u.id] !== undefined)){
+      var spolUstreza = nevtralna || (u.gender === 'M' && /[♂]/.test(disc.name || '')) ||
+                        (u.gender === 'Ž' && /[♀]/.test(disc.name || '')) ||
+                        ((disc.gender || '').toUpperCase() === u.gender);
+      if (jeNaListi || (spolUstreza && cas[u.id] !== undefined)){
         st++;
         vrstice += '<tr>' +
           '<td>' + st + '</td>' +

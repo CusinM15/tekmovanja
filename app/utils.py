@@ -1014,9 +1014,8 @@ def _start_list_elems(start_list, pupils, discipline_name, grade, kraj_datum=Non
         n_cols = 4
     data = [header]
     for i, pupil in enumerate(pupils, start=1):
-        spol_ik = "♂" if (pupil.gender or "").upper() == "M" else "♀"
         row = [_cell_par(str(i), font, size=10),
-               _cell_par(f"{spol_ik} {pupil.first_name} {pupil.last_name}", font, size=10),
+               _cell_par(f"{pupil.first_name} {pupil.last_name}", font, size=10),
                # Šola razširjena + Paragraph: "OŠ Josipa Vandota Kranjska Gora" se
                # zlomi znotraj celice in ne prelije čez rob.
                _cell_par(pupil.school.name if pupil.school else "", font, size=10)]
