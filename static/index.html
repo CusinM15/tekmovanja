@@ -688,15 +688,40 @@ function natovoriDiscipline(){
     var vrstice = '';
     for (var i = 0; i < disc.length; i++){
       var d = disc[i];
-      var ikona = (d.name.indexOf('♂') !== -1) ? '♂' : (d.name.indexOf('♀') !== -1 ? '♀' : (d.gender === 'Ž' ? '♀' : '♂'));
-      vrstice += '<tr>' +
-        '<td><strong>' + (ikona === '♂' ? '♂ ' : '♀ ') + esc(d.name.replace(/\s*[♂♀]$/, '')) + '</strong></td>' +
-        '<td>' + esc(d.applicable_grades || '') + '</td>' +
-        '<td><span class="povezava" onclick="odpriDejavnost(' + d.id + ')">👥 Nastopi (' + (TRENUTNA_DEJAVNOST === d.id ? 'odprto' : '—') + ')</span></td>' +
-        '<td style="text-align:right;white-space:nowrap">' +
-          '<span class="povezava" onclick="odpriModalDisciplina(' + d.id + ')">✏️ Uredi</span>' +
-          '<span class="povezava rdeca" onclick="izbrisiDisciplino(' + d.id + ')">🗑️ Odstrani</span>' +
-        '</td></tr>';
+      var imaIkono = /[♂♀]/.test(d.name || '');
+      var nevtralna = !imaIkono && (!d.gender || d.gender === '');
+      // Nevtralna disciplina (4 športi) se na strani Discipline pokaže kot
+      // DVE vrstici — ♀ in ♂ (isti ID; baza ostane 1 disciplina, šport).
+      // Spolno ločena disciplina (8-disciplinska shema) ostane ena vrstica.
+      if (nevtralna){
+        var imeBrez = String(d.name || '').replace(/\s*[♂♀]$/, '').trim();
+        vrstice += '<tr>' +
+          '<td><strong>♀ ' + esc(imeBrez) + '</strong></td>' +
+          '<td>' + esc(d.applicable_grades || '') + '</td>' +
+          '<td><span class="povezava" onclick="odpriDejavnost(' + d.id + ')">👥 Nastopi (' + (TRENUTNA_DEJAVNOST === d.id ? 'odprto' : '—') + ')</span></td>' +
+          '<td style="text-align:right;white-space:nowrap">' +
+            '<span class="povezava" onclick="odpriModalDisciplina(' + d.id + ', \'Ž\')">✏️ Uredi</span>' +
+            '<span class="povezava rdeca" onclick="izbrisiDisciplino(' + d.id + ')">🗑️ Odstrani</span>' +
+          '</td></tr>' +
+        '<tr>' +
+          '<td><strong>♂ ' + esc(imeBrez) + '</strong></td>' +
+          '<td>' + esc(d.applicable_grades || '') + '</td>' +
+          '<td><span class="povezava" onclick="odpriDejavnost(' + d.id + ')">👥 Nastopi (' + (TRENUTNA_DEJAVNOST === d.id ? 'odprto' : '—') + ')</span></td>' +
+          '<td style="text-align:right;white-space:nowrap">' +
+            '<span class="povezava" onclick="odpriModalDisciplina(' + d.id + ', \'M\')">✏️ Uredi</span>' +
+            '<span class="povezava rdeca" onclick="izbrisiDisciplino(' + d.id + ')">🗑️ Odstrani</span>' +
+          '</td></tr>';
+      } else {
+        var ikona = (d.name.indexOf('♂') !== -1) ? '♂' : (d.name.indexOf('♀') !== -1 ? '♀' : (d.gender === 'Ž' ? '♀' : '♂'));
+        vrstice += '<tr>' +
+          '<td><strong>' + (ikona === '♂' ? '♂ ' : '♀ ') + esc(d.name.replace(/\s*[♂♀]$/, '')) + '</strong></td>' +
+          '<td>' + esc(d.applicable_grades || '') + '</td>' +
+          '<td><span class="povezava" onclick="odpriDejavnost(' + d.id + ')">👥 Nastopi (' + (TRENUTNA_DEJAVNOST === d.id ? 'odprto' : '—') + ')</span></td>' +
+          '<td style="text-align:right;white-space:nowrap">' +
+            '<span class="povezava" onclick="odpriModalDisciplina(' + d.id + ')">✏️ Uredi</span>' +
+            '<span class="povezava rdeca" onclick="izbrisiDisciplino(' + d.id + ')">🗑️ Odstrani</span>' +
+          '</td></tr>';
+      }
     }
     $('tabela-discipline').innerHTML = vrstice;
     $('prazno-discipline').style.display = disc.length ? 'none' : 'block';
@@ -840,7 +865,7 @@ function zapriVnosRezultatov(){
   $('vnos-rezultatov-vrstice').innerHTML = '';
 }
 
-function odpriModalDisciplina(id){
+function odpriModalDisciplina(id, prednastavljenSpol){
   var jeUrejanje = !!id;
   var disc = null;
   var promise = Promise.resolve(null);
@@ -851,16 +876,25 @@ function odpriModalDisciplina(id){
     });
   }
   promise.then(function(){
-    // Spol (♂/♀) je del imena — izločimo ga iz vnosnega polja, izbirnik pa postavi ikono.
-    var polozaj = disc ? disc.gender : 'M';
+    // Nevtralna disciplina (npr. 'tek 60m' brez ikone) je v bazi 1 šport za oba
+    // spola; na strani Discipline jo prikažemo kot 2 vrstici (♀/♂). Pri urejanju
+    // zato ikone NE dodajamo v ime — spol v izbirniku samo označimo (da uporabnik
+    // ve, katero vrstico ureja), ime pa ostane brez ikone (šport).
+    var ima_ikono = disc && /[♂♀]/.test(disc.name || '');
+    var polozaj = disc ? (disc.gender || prednastavljenSpol || 'M') : 'M';
     var ime_brez = disc ? String(disc.name).replace(/\s*[♂♀]$/, '') : '';
+    var jeNevtralna = jeUrejanje && disc && !ima_ikono && (!disc.gender || disc.gender === '');
     $('modal-vsebina').innerHTML =
       '<h3>' + (jeUrejanje ? '✏️ Uredi disciplino' : '＋ Dodaj disciplino') + '</h3>' +
       '<div class="polje"><label>Naziv discipline</label><input id="f-d-ime" value="' + esc(ime_brez) + '" placeholder="npr. tek 60m"></div>' +
-      '<div class="polje"><label>Spol (doda se kot ikona ♂/♀)</label><div style="display:flex;gap:12px;margin-top:6px">' +
-        '<label class="radio"><input type="radio" name="f-d-spol" value="M"' + (polozaj === 'M' ? ' checked' : '') + '> <span style="font-size:20px">♂</span> Moški</label>' +
-        '<label class="radio"><input type="radio" name="f-d-spol" value="Ž"' + (polozaj === 'Ž' ? ' checked' : '') + '> <span style="font-size:20px">♀</span> Ženske</label>' +
-      '</div></div>' +
+      (jeNevtralna
+        ? '<div class="polje"><label>Spol</label><div style="display:flex;gap:12px;margin-top:6px">' +
+          '<span style="font-size:20px">' + (polozaj === 'Ž' ? '♀' : '♂') + '</span> <span>Ta disciplina velja za oba spola (prikazana kot ♀ in ♂).</span>' +
+          '</div></div>'
+        : '<div class="polje"><label>Spol (doda se kot ikona ♂/♀)</label><div style="display:flex;gap:12px;margin-top:6px">' +
+          '<label class="radio"><input type="radio" name="f-d-spol" value="M"' + (polozaj === 'M' ? ' checked' : '') + '> <span style="font-size:20px">♂</span> Moški</label>' +
+          '<label class="radio"><input type="radio" name="f-d-spol" value="Ž"' + (polozaj === 'Ž' ? ' checked' : '') + '> <span style="font-size:20px">♀</span> Ženske</label>' +
+          '</div></div>') +
       '<div class="polje"><label>Razredi (ločeno z vejico)</label><input id="f-d-razredi" value="' + esc(disc ? disc.applicable_grades : '2.r,3.r') + '"></div>' +
       '<div class="modal-gumbi">' +
         '<button class="gumb gumb-siv" onclick="zapriModal()">Prekliči</button>' +
@@ -876,11 +910,12 @@ function shraniDisciplino(id){
   var ime = $('f-d-ime').value.trim();
   if (!ime){ toast('Vnesite naziv discipline.', 'napaka'); return; }
   var ikona = spol === 'Ž' ? '♀' : '♂';
-  var pod = {
-    name: ime + ' ' + ikona,
-    gender: spol,
-    applicable_grades: $('f-d-razredi').value.trim() || '2.r,3.r'
-  };
+  // Pri urejanju nevtralne discipline (brez radia) ohranimo ime brez ikone in
+  // pustimo gender, kot je — šport za oba spola ostane ena disciplina v bazi.
+  var jeNevtralna = !!document.querySelector('input[name="f-d-spol"]');
+  var pod = jeNevtralna
+    ? { name: ime + ' ' + ikona, gender: spol, applicable_grades: $('f-d-razredi').value.trim() || '2.r,3.r' }
+    : { name: ime, applicable_grades: $('f-d-razredi').value.trim() || '2.r,3.r' };
   var zahteva = id
     ? api('/disciplines/' + id, 'PUT', pod)
     : api('/disciplines', 'POST', pod);
