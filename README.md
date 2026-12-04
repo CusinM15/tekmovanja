@@ -15,36 +15,70 @@ vse poteka s kliki, brez ukazne vrstice.
 
 ## 0. Postavitev na nov računalnik (Windows) — vse v nekaj korakih
 
-### 0.1 GitHub predpogoji
+### 0.1 Predpogoji: namesti Git (Python poskrbi skripta)
 
-Git in Python morata biti nameščena. Python namesti z
-https://www.python.org/downloads/ in med namestitvijo **obkljukaj
-"Add python.exe to PATH"**.
+Najprej namesti **Git** (potreben za `git clone`) z uradne strani:
+
+**https://git-scm.com/install/windows**
+
+Ob namestitvi pusti privzete nastavitve (klikaj **Next** do konca). Po koncu
+odpri novo okno **PowerShell** in preveri, da je Git nameščen:
+
+```powershell
+git --version
+```
+
+**Python ti ni treba namestiti vnaprej** — če ga `zagon.cmd` ne najde, ga
+namesti sam: z uradnega python.org installerja, **samo za tega uporabnika
+(per-user), brez admin gesla**, in ga doda na PATH. Če ga vseeno želiš
+namestiti ročno: z https://www.python.org/downloads/ in med namestitvijo
+**obkljukaj "Add python.exe to PATH"**. Preveri:
+
+```powershell
+python --version
+```
 
 ### 0.2 Kloniraj repo (git clone)
 
 Odpri **PowerShell** (ali `cmd`) in poženi:
 
-```bash
-cd %USERPROFILE%\Documents   # ali katero koli mapo po želji
-git clone git@github.com:CusinM15/tekmovanja.git
+```powershell
+cd $env:USERPROFILE\Documents   # ali katero koli mapo po želji
+git clone https://github.com/CusinM15/tekmovanja.git
 cd tekmovanja
 ```
 
-> Če nimaš nastavljenega SSH-ja do GitHub-a, uporabi HTTPS namesto
-> `git@github.com:...` — povej, da te vpraša za uporabniško ime in
-> token (Personal Access Token), ne za geslo.
+> Pri HTTPS clone te GitHub prvič vpraša za uporabniško ime in geslo —
+> za geslo vpiši svoj **Personal Access Token** (ne običajnega gesla).
+> Če želiš to narediti samo enkrat in potem vpisovati manj, lahko po
+> klonu nastaviš še:
+>
+> ```powershell
+> git config credential.helper manager
+> ```
 
 ### 0.3 Prvi zagon z enim klikom
 
-Dvoklikni na **`zagon.cmd`** v mapi projekta. Skripta sama naredi VSE:
-`git pull` → ustvari `venv` (samo prvič) → `pip install -r requirements.txt`
-→ požene aplikacijo. Po nekaj sekundah odpri v brskalniku:
+**Najlažje (dvoklik):** dvoklikni na **`zagon.cmd`** v mapi projekta.
+Skripta sama poskrbi za vse: ustvari `venv` (samo prvič) → požene
+aplikacijo. Po nekaj sekundah odpri v brskalniku:
 
 **http://127.0.0.1:8000/**
 
 > Windows včasih vpraša: *"Do you want to allow this app to make
 > changes to your device?"* → klikni **Da**.
+
+**Rocno v PowerShell (isti zagon, brez .cmd):** `zagon.ps1` je ista
+skripta, ki jo kliče `zagon.cmd`. Če jo želiš zagnati neposredno,
+odpri **PowerShell** v mapi projekta in poženi:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\zagon.ps1
+```
+
+(opcijsko `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` in
+potem samo `.\zagon.ps1`). Skripta sama najde mapo projekta, zato jo
+lahko zaženeš tudi iz katerega koli drugega imenika.
 
 ### 0.4 Desktop ikona (opcijsko, priporočeno)
 
@@ -62,7 +96,14 @@ odpre brskalnik na `http://127.0.0.1:8000`. To narediš samo enkrat.
 > ikono in `tekmovanja_run.cmd` z namizja ter `desktop_kratice.ps1`
 > zaženi znova — ikona zopet kaže na pravo pot.
 
----
+### 0.5 Zagon na drugem računalniku na hitro
+
+Ko enkrat imaš Git, Python in to repo klonirano, zadošča:
+
+1. `git clone ...` (ali `git pull origin main` za posodobitev),
+2. enkrat `venv\Scripts\pip install -r requirements.txt`,
+3. dvoklik na **`zagon.cmd`**,
+4. po želji **`desktop_kratice.ps1`** za ikono na namizju.
 
 ## 1. Zagon (lokalno)
 
@@ -173,6 +214,7 @@ liste — nastopi se potem vidijo v karticah na zavihku **Rezultati** kot `x/N`
 | Vrata 8000 so zasedena | Drug program uporablja 8000. Ustavite ga ali spremenite port v `run.py`. |
 | `Errno 98: Address already in use` | Kot zgoraj; na Windows: `netstat -ano | findstr :8000`, končajte PID. |
 | `ModuleNotFoundError` | Ponovite `pip install -r requirements.txt`. |
+| "Python ni bil najden" | Skripta Python poišče na PATH in v znanih mapah (`%LOCALAPPDATA%\Programs\Python`, `C:\Python*`, `Program Files`), preskoči Microsoft Store "okence" in ga, če ga ni nikjer, **namesti sama** — z uradnega python.org installerja **per-user (brez admin gesla)** in ga doda na PATH. Če se namestitev ne izvede (ni interneta / blokirano), namesti Python ročno po korakih v razdelku **0.1** in nato znova poženi `zagon.cmd`. |
 | Star UI v brskalniku | Osvežite z **Ctrl+Shift+R** (trdi reload). |
 | Podatki šol se ne pokažejo | Preverite, da je `tekmovanja.db` v mapi projekta; seed se izvede ob zagonu. |
 
@@ -189,3 +231,11 @@ liste — nastopi se potem vidijo v karticah na zavihku **Rezultati** kot `x/N`
 - Testiranje API-ja: `http://127.0.0.1:8000/docs` (Swagger).
 
 Licenca: MIT (glej `LICENSE`).
+
+---
+
+## ☕ Podpri projekt
+
+Če ti je aplikacija v pomoč, mi lahko kupiš kavo prek PayPalla:
+
+[![Donate with PayPal](https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif)](https://www.paypal.com/ncp/payment/XC7LTYXAWUQMW)
